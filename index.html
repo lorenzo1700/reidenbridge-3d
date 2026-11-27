@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reidenbridge — Vue éclatée 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #ffffff;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      text-align: center;
+    }
+
+    .video-box {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #f3f4f6;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+    }
+
+    #loader {
+      position: absolute;
+      inset: 0;
+      background: rgba(243, 244, 246, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 5;
+      font-size: 14px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .progress-bg {
+      width: 60%;
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #347957;
+      transition: width 0.15s ease;
+    }
+
+    .slider-wrapper {
+      margin-top: 22px;
+      padding: 0 6px;
+    }
+
+    .slider-track-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 32px;
+    }
+
+    .slider-track-box::after {
+      content: "";
+      position: absolute;
+      right: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: #6b7280;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e5e9;
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-y;
+      position: relative;
+      z-index: 2;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid #347957;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: grab;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.08);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid #347957;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: grab;
+      box-sizing: border-box;
+    }
+
+    .labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4b5563;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="video-box">
+      <div id="loader">
+        <span id="loader-text">Chargement 3D : 0%</span>
+        <div class="progress-bg"><div id="progress-fill"></div></div>
+      </div>
+      <video id="pontVideo" playsinline muted preload="auto"></video>
+    </div>
+
+    <div class="slider-wrapper">
+      <div class="slider-track-box">
+        <input id="curseur" type="range" min="0" max="100" value="0" step="0.1" disabled>
+      </div>
+      <div class="labels">
+        <span>Vue éclatée</span>
+        <span>Pont assemblé</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('pontVideo');
+    const curseur = document.getElementById('curseur');
+    const loader = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+    const progressFill = document.getElementById('progress-fill');
+
+    function majCurseur() {
+      const pourcentage = curseur.value;
+      curseur.style.background = `linear-gradient(to right, #347957 0%, #347957 ${pourcentage}%, #e2e5e9 ${pourcentage}%, #e2e5e9 100%)`;
+
+      if (video.duration && isFinite(video.duration)) {
+        video.currentTime = (pourcentage / 100) * video.duration;
+      }
+    }
+
+    // Télécharge 100 % de la vidéo en mémoire avant d'activer le curseur
+    async function chargerVideoComplete() {
+      try {
+        const response = await fetch('reidenbridge-3d.mp4');
+        const total = Number(response.headers.get('Content-Length')) || 0;
+        const reader = response.body.getReader();
+        let recu = 0;
+        const morceaux = [];
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          morceaux.push(value);
+          recu += value.length;
+
+          if (total > 0) {
+            const pct = Math.min(100, Math.round((recu / total) * 100));
+            loaderText.textContent = `Chargement 3D : ${pct}%`;
+            progressFill.style.width = `${pct}%`;
+          }
+        }
+
+        const blob = new Blob(morceaux, { type: 'video/mp4' });
+        video.src = URL.createObjectURL(blob);
+
+        video.addEventListener('loadedmetadata', () => {
+          loader.style.display = 'none';
+          curseur.disabled = false;
+          majCurseur();
+        });
+      } catch (e) {
+        // Repli classique en cas de blocage navigateur
+        video.src = 'reidenbridge-3d.mp4';
+        loader.style.display = 'none';
+        curseur.disabled = false;
+      }
+    }
+
+    curseur.addEventListener('input', majCurseur);
+    chargerVideoComplete();
+  </script>
+
+</body>
+</html>
