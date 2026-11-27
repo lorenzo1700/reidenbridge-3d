@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reidenbridge — Vue éclatée 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #ffffff;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      text-align: center;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 14px;
+      display: block;
+      background: #f3f4f6;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .slider-wrapper {
+      margin-top: 22px;
+      padding: 0 6px;
+    }
+
+    .slider-track-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 32px;
+    }
+
+    /* Petit point témoin à l'extrémité droite (style Canva) */
+    .slider-track-box::after {
+      content: "";
+      position: absolute;
+      right: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: #6b7280;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e5e9;
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-y;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Curseur rond blanc avec bordure verte #347957 (Chrome, Safari, Edge) */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid #347957;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: grab;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.08);
+    }
+
+    /* Curseur rond blanc avec bordure verte #347957 (Firefox) */
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid #347957;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: grab;
+      box-sizing: border-box;
+    }
+
+    .labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4b5563;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <video id="pontVideo" src="reidenbridge-3d.mp4" playsinline muted preload="auto"></video>
+
+    <div class="slider-wrapper">
+      <div class="slider-track-box">
+        <input id="curseur" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progression de l'assemblage">
+      </div>
+      <div class="labels">
+        <span>Vue éclatée</span>
+        <span>Pont assemblé</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('pontVideo');
+    const curseur = document.getElementById('curseur');
+
+    function majCurseur() {
+      const pourcentage = curseur.value;
+      // Remplit la barre en #347957 à gauche du cercle et laisse #e2e5e9 à droite
+      curseur.style.background = `linear-gradient(to right, #347957 0%, #347957 ${pourcentage}%, #e2e5e9 ${pourcentage}%, #e2e5e9 100%)`;
+
+      if (video.duration) {
+        video.currentTime = (pourcentage / 100) * video.duration;
+      }
+    }
+
+    curseur.addEventListener('input', majCurseur);
+    video.addEventListener('loadedmetadata', majCurseur);
+    majCurseur();
+  </script>
+
+</body>
+</html>
