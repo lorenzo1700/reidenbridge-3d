@@ -28,52 +28,20 @@
       text-align: center;
     }
 
-    .video-box {
+    .viewer-box {
       position: relative;
       width: 100%;
       border-radius: 14px;
       overflow: hidden;
       background: #f3f4f6;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      min-height: 200px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    video {
+    #pontImage {
       width: 100%;
       display: block;
-    }
-
-    #loader {
-      position: absolute;
-      inset: 0;
-      background: rgba(243, 244, 246, 0.95);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      z-index: 5;
-      font-size: 14px;
-      font-weight: 500;
-      color: #374151;
-    }
-
-    .progress-bg {
-      width: 60%;
-      height: 6px;
-      background: #e5e7eb;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    #progress-fill {
-      width: 0%;
-      height: 100%;
-      background: #347957;
-      transition: width 0.15s ease;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .slider-wrapper {
@@ -88,6 +56,7 @@
       height: 32px;
     }
 
+    /* Petit point témoin à droite (style Canva) */
     .slider-track-box::after {
       content: "";
       position: absolute;
@@ -156,17 +125,13 @@
 <body>
 
   <div class="container">
-    <div class="video-box">
-      <div id="loader">
-        <span id="loader-text">Chargement 3D : 0%</span>
-        <div class="progress-bg"><div id="progress-fill"></div></div>
-      </div>
-      <video id="pontVideo" playsinline muted preload="auto"></video>
+    <div class="viewer-box">
+      <img id="pontImage" src="1.jpg" alt="Assemblage 3D du pont">
     </div>
 
     <div class="slider-wrapper">
       <div class="slider-track-box">
-        <input id="curseur" type="range" min="0" max="100" value="0" step="0.1" disabled>
+        <input id="curseur" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progression de l'assemblage">
       </div>
       <div class="labels">
         <span>Vue éclatée</span>
@@ -176,61 +141,35 @@
   </div>
 
   <script>
-    const video = document.getElementById('pontVideo');
+    // Indiquez ici le nombre exact de photos (nommées 1.jpg, 2.jpg, etc.)
+    const totalImages = 15;
+
+    const imgElement = document.getElementById('pontImage');
     const curseur = document.getElementById('curseur');
-    const loader = document.getElementById('loader');
-    const loaderText = document.getElementById('loader-text');
-    const progressFill = document.getElementById('progress-fill');
+    const imagesCache = [];
 
-    function majCurseur() {
-      const pourcentage = curseur.value;
-      curseur.style.background = `linear-gradient(to right, #347957 0%, #347957 ${pourcentage}%, #e2e5e9 ${pourcentage}%, #e2e5e9 100%)`;
+    // Précharge toutes les images en arrière-plan pour éviter tout clignotement
+    for (let i = 1; i <= totalImages; i++) {
+      const img = new Image();
+      img.src = `${i}.jpg`;
+      imagesCache.push(img);
+    }
 
-      if (video.duration && isFinite(video.duration)) {
-        video.currentTime = (pourcentage / 100) * video.duration;
+    function majDiapo() {
+      const pct = parseFloat(curseur.value);
+      curseur.style.background = `linear-gradient(to right, #347957 0%, #347957 ${pct}%, #e2e5e9 ${pct}%, #e2e5e9 100%)`;
+
+      // Calcule le numéro d'image correspondant (de 1 à totalImages)
+      const index = Math.round((pct / 100) * (totalImages - 1)) + 1;
+      const nouveauFichier = `${index}.jpg`;
+
+      if (!imgElement.src.endsWith('/' + nouveauFichier)) {
+        imgElement.src = nouveauFichier;
       }
     }
 
-    // Télécharge 100 % de la vidéo en mémoire avant d'activer le curseur
-    async function chargerVideoComplete() {
-      try {
-        const response = await fetch('reidenbridge-3d.mp4');
-        const total = Number(response.headers.get('Content-Length')) || 0;
-        const reader = response.body.getReader();
-        let recu = 0;
-        const morceaux = [];
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          morceaux.push(value);
-          recu += value.length;
-
-          if (total > 0) {
-            const pct = Math.min(100, Math.round((recu / total) * 100));
-            loaderText.textContent = `Chargement 3D : ${pct}%`;
-            progressFill.style.width = `${pct}%`;
-          }
-        }
-
-        const blob = new Blob(morceaux, { type: 'video/mp4' });
-        video.src = URL.createObjectURL(blob);
-
-        video.addEventListener('loadedmetadata', () => {
-          loader.style.display = 'none';
-          curseur.disabled = false;
-          majCurseur();
-        });
-      } catch (e) {
-        // Repli classique en cas de blocage navigateur
-        video.src = 'reidenbridge-3d.mp4';
-        loader.style.display = 'none';
-        curseur.disabled = false;
-      }
-    }
-
-    curseur.addEventListener('input', majCurseur);
-    chargerVideoComplete();
+    curseur.addEventListener('input', majDiapo);
+    majDiapo();
   </script>
 
 </body>
