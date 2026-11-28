@@ -126,7 +126,7 @@
 
   <div class="container">
     <div class="viewer-box">
-      <img id="pontImage" src="1.jpg" alt="Assemblage 3D du pont">
+      <img id="pontImage" src="ezgif-frame-001.jpg" alt="Assemblage 3D du pont">
     </div>
 
     <div class="slider-wrapper">
@@ -141,17 +141,21 @@
   </div>
 
   <script>
-    // Indiquez ici le nombre exact de photos (nommées 1.jpg, 2.jpg, etc.)
-    const totalImages = 22;
-
+    const totalImages = 43;
     const imgElement = document.getElementById('pontImage');
     const curseur = document.getElementById('curseur');
     const imagesCache = [];
 
-    // Précharge toutes les images en arrière-plan pour éviter tout clignotement
+    // Formate le numéro sur 3 chiffres (001, 002, ..., 043)
+    function nomFichier(index) {
+      const numero = String(index).padStart(3, '0');
+      return `ezgif-frame-${numero}.jpg`;
+    }
+
+    // Précharge les 43 images en mémoire
     for (let i = 1; i <= totalImages; i++) {
       const img = new Image();
-      img.src = `${i}.jpg`;
+      img.src = nomFichier(i);
       imagesCache.push(img);
     }
 
@@ -159,9 +163,8 @@
       const pct = parseFloat(curseur.value);
       curseur.style.background = `linear-gradient(to right, #347957 0%, #347957 ${pct}%, #e2e5e9 ${pct}%, #e2e5e9 100%)`;
 
-      // Calcule le numéro d'image correspondant (de 1 à totalImages)
       const index = Math.round((pct / 100) * (totalImages - 1)) + 1;
-      const nouveauFichier = `${index}.jpg`;
+      const nouveauFichier = nomFichier(index);
 
       if (!imgElement.src.endsWith('/' + nouveauFichier)) {
         imgElement.src = nouveauFichier;
